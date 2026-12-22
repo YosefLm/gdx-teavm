@@ -15,14 +15,14 @@ public class WebWindow implements AnimationFrameCallback {
 
     private static final WebWindow TEA_WINDOW = new WebWindow();
     private final ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
-    private boolean draining;
+    private Thread worker;
 
     public static WebWindow get() {
         return TEA_WINDOW;
     }
 
     private Window window;
-    private Runnable runnable;
+    private final ArrayDeque<Runnable> frames = new ArrayDeque<>();
 
     public WebWindow() {
         this.window = Window.current();
@@ -33,30 +33,53 @@ public class WebWindow implements AnimationFrameCallback {
     }
 
     public void requestAnimationFrame(Runnable runnable) {
-        this.runnable = runnable;
+        frames.addLast(runnable);
         Window.requestAnimationFrame(this);
     }
 
     public void onAnimationFrame(double arg0) {
-        Runnable toRun = runnable;
-        runnable = null;
-        executeOnRenderThread(toRun);
+        executeOnRenderThread(frames.removeFirst());
     }
 
-    public void executeOnRenderThread(Runnable runnable) {
-        // Browser callbacks share the event loop. Defer reentrant callbacks until
-        // the current one returns so input and lifecycle work cannot interleave.
+    public synchronized void executeOnRenderThread(Runnable runnable) {
         callbacks.addLast(runnable);
-        if (draining) {
-            return;
+        if (worker == null) {
+            startWorker();
+        } else {
+            notify();
         }
-        draining = true;
+    }
+
+    private void startWorker() {
+        worker = new Thread(this::runCallbacks, "gdx-web-render");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private synchronized Runnable takeCallback() throws InterruptedException {
+        while (callbacks.isEmpty()) {
+            wait();
+        }
+        return callbacks.removeFirst();
+    }
+
+    private void runCallbacks() {
         try {
-            while (!callbacks.isEmpty()) {
-                callbacks.removeFirst().run();
+            while (true) {
+                // Never hold the queue monitor while a callback is suspended.
+                Runnable callback = takeCallback();
+                callback.run();
             }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         } finally {
-            draining = false;
+            // Let the thread report uncaught failures, but keep previously queued work alive.
+            synchronized (this) {
+                worker = null;
+                if (!callbacks.isEmpty()) {
+                    startWorker();
+                }
+            }
         }
     }
 
