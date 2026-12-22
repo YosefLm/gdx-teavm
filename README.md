@@ -2,7 +2,7 @@
 
 ![Build](https://github.com/xpenatan/gdx-teavm/actions/workflows/snapshot.yml/badge.svg)
 [![Maven Central Version](https://img.shields.io/maven-central/v/com.github.xpenatan.gdx-teavm/backend-web)](https://central.sonatype.com/namespace/com.github.xpenatan.gdx-teavm)
-[![Snapshot](https://img.shields.io/badge/snapshot--SNAPSHOT-red)](https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/com/github/xpenatan/gdx-teavm/)
+[![Snapshots](https://img.shields.io/badge/snapshot-commit--SNAPSHOT-red)](https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/com/github/xpenatan/gdx-teavm/)
 
 `gdx-teavm` is a TeaVM backend set for running [libGDX](https://libgdx.com/) applications outside the JVM. It can generate browser builds with JavaScript or Wasm, native C projects for GLFW, experimental iOS native payloads, and Android native app builds through an Android application module.
 
@@ -15,10 +15,10 @@ The project provides two build styles:
 
 | gdx-teavm | libGDX | TeaVM  |
 |:---------:|:------:|:------:|
-| -SNAPSHOT | 1.14.2 | 0.16.0 |
-|   1.6.1   | 1.14.2 | 0.15.0 |
+| `<commit>-SNAPSHOT` | 1.14.2 | 0.17.1 |
+|   1.7.1   | 1.14.2 | 0.17.1 |
+|   1.6.2   | 1.14.2 | 0.15.0 |
 |   1.5.5   | 1.14.0 | 0.14.0 |
-|   1.5.4   | 1.14.0 | 0.13.1 |
 
 ## Modules
 
@@ -41,7 +41,7 @@ The project provides two build styles:
 - [Plugin property reference](docs/plugin-properties.md): every `gdxTeaVM` property, grouped by shared and target-specific settings.
 - [Backend architecture](docs/backend-architecture.md): how the builder, Gradle plugin, TeaVM plugins, assets, and reflection work together.
 - [Examples](examples/README.md): portable cores and runnable platform implementations.
-- [Desktop C native build guide](examples/basic/platforms/desktop/teavm-c/builder/README.md): native toolchain requirements and manual CMake workflow.
+- [Desktop C native build guide](examples/suite/platforms/desktop/teavm-c/README.md): native toolchain requirements and manual CMake workflow.
 
 ## Setup
 
@@ -93,7 +93,7 @@ Use the builder API when you need full programmatic control or a custom build la
 
 ## Examples In This Repository
 
-The [examples index](examples/README.md) describes the project layout and links to the task inventory for each example.
+Open the picker with `./gradlew examples_run_js`, `./gradlew examples_run_wasm` or `./gradlew examples_run_teavm_c`. Run `./gradlew examples_check_all` to check all three platforms. The examples guide lists the GraalVM tasks, focused builds and optional upstream libGDX tests. [Examples guide](examples/README.md#run-and-check-examples-together)
 
 ## Support
 

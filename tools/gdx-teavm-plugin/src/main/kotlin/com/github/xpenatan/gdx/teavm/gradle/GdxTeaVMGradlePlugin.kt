@@ -343,7 +343,7 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
 
     private fun configureTeaVM(project: Project, extension: GdxTeaVMExtension) {
         val teavm = project.extensions.getByType<TeaVMExtension>()
-        val globalProperties = extension.toGlobalProperties(project)
+        val globalProperties = extension.toGlobalProperties()
 
         if(extension.isDefaultTargetDeclared(GdxTeaVMTarget.JS)) {
             val js = teavm.getJs()
@@ -375,7 +375,7 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
         if(!nativeTarget.mainClass.isPresent) {
             c.mainClass.set(VALIDATION_ONLY_MAIN_CLASS)
         }
-        c.properties.putAll(extension.toGlobalProperties(project))
+        c.properties.putAll(extension.toGlobalProperties())
         c.properties.putAll(extension.toNativeProperties(project, nativeTarget))
         project.tasks.named(TeaVMPlugin.C_TASK_NAME, GenerateCTask::class.java).configure {
             getTargetFileName().set(nativeTarget.targetFileName)
@@ -395,6 +395,7 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
         c.outputDir.set(nativeTarget.outputDir)
         c.relativePathInOutputDir.set(nativeTarget.relativePathInOutputDir)
         c.optimization.set(nativeTarget.optimization)
+        c.asyncEnabled.set(nativeTarget.asyncEnabled)
         c.debugInformation.set(nativeTarget.debugInformation)
         c.fastGlobalAnalysis.set(nativeTarget.fastGlobalAnalysis)
         c.outOfProcess.set(nativeTarget.outOfProcess)
@@ -901,12 +902,13 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
         getOutputDir().set(target.outputSubDir().map { directory -> directory.asFile })
         getDebugInformation().set(target.debugInformation)
         getOptimization().set(target.optimization)
+        getAsyncEnabled().set(target.asyncEnabled)
         getFastGlobalAnalysis().set(target.fastGlobalAnalysis)
         getOutOfProcess().set(target.outOfProcess)
         getProcessMemory().set(target.processMemory)
         getPreservedClasses().addAll(target.preservedClasses)
         getProperties().putAll(target.teavmConfig.properties)
-        getProperties().putAll(extension.toGlobalProperties(project))
+        getProperties().putAll(extension.toGlobalProperties())
         getProperties().putAll(extension.toWebProperties(project, target))
         filterBackendClasspath(WEB_BACKEND)
         outputs.upToDateWhen { false }
@@ -1008,10 +1010,11 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
             }
         )
         getProperties().putAll(target.teavmConfig.properties)
-        getProperties().putAll(extension.toGlobalProperties(project))
+        getProperties().putAll(extension.toGlobalProperties())
         getProperties().putAll(extension.toWebProperties(project, target))
         getPreservedClasses().addAll(target.preservedClasses)
         getPort().set(target.serverPort)
+        getAsyncEnabled().set(target.asyncEnabled)
         getProcessMemory().set(target.devServer.processMemory)
         getAutoReload().set(false)
         getStaticDirs().from(target.devServer.staticDirs)
@@ -1241,11 +1244,12 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
             getTargetFileName().set(target.targetFileName)
             getDebugInformation().set(target.debugInformation)
             getOptimization().set(target.optimization)
+            getAsyncEnabled().set(target.asyncEnabled)
             getFastGlobalAnalysis().set(target.fastGlobalAnalysis)
             getOutOfProcess().set(target.outOfProcess)
             getProcessMemory().set(target.processMemory)
             getPreservedClasses().addAll(target.preservedClasses)
-            getProperties().putAll(extension.toGlobalProperties(project))
+            getProperties().putAll(extension.toGlobalProperties())
             getProperties().putAll(extension.toNativeProperties(project, target))
             getMinHeapSize().set(target.minHeapSizeMb)
             getMaxHeapSize().set(target.maxHeapSizeMb)
@@ -1288,11 +1292,12 @@ class GdxTeaVMGradlePlugin : Plugin<Project> {
             getTargetFileName().set(extension.android.targetFileName)
             getDebugInformation().set(extension.android.debugInformation)
             getOptimization().set(extension.android.optimization)
+            getAsyncEnabled().set(extension.android.asyncEnabled)
             getFastGlobalAnalysis().set(extension.android.fastGlobalAnalysis)
             getOutOfProcess().set(extension.android.outOfProcess)
             getProcessMemory().set(extension.android.processMemory)
             getPreservedClasses().addAll(extension.android.preservedClasses)
-            getProperties().putAll(extension.toGlobalProperties(project))
+            getProperties().putAll(extension.toGlobalProperties())
             getProperties().putAll(extension.toNativeProperties(project, extension.android))
             getProperties().put(PLUGIN_CLASSPATH, project.provider {
                 classpath.files.joinToString(File.pathSeparator) { file -> file.absolutePath }

@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
-import sys
 from pathlib import Path
 
+from runtime_catalog import PLATFORMS, case_ids
 
-PLATFORMS = ("linux", "macos", "windows", "android", "ios")
-EXAMPLES = ("basic", "freetype", "controllers")
-LOG_SUFFIXES = {".log", ".txt"}
 FPS_PATTERN = re.compile(r"FPSLogger[^\r\n]*?\bfps\s*:\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
@@ -19,51 +17,45 @@ def extract_fps(text: str) -> list[float]:
 
 
 def collect_fps(proof_dir: Path) -> list[float]:
-    values: list[float] = []
-    if not proof_dir.is_dir():
-        return values
-
     fps_log = proof_dir / "fps.log"
     if fps_log.is_file():
-        values = extract_fps(fps_log.read_text(encoding="utf-8", errors="replace"))
-        if values:
-            return values
-
-    for log_file in sorted(proof_dir.rglob("*")):
-        if not log_file.is_file() or log_file.suffix.lower() not in LOG_SUFFIXES:
-            continue
-        if log_file == fps_log:
-            continue
-        values.extend(extract_fps(log_file.read_text(encoding="utf-8", errors="replace")))
-    return values
+        return extract_fps(fps_log.read_text(encoding="utf-8", errors="replace"))
+    return []
 
 
 def format_fps(value: float) -> str:
     return f"{value:.1f}"
 
 
-def build_summary(root: Path) -> tuple[str, list[str]]:
+def build_summary(root: Path, platforms) -> tuple[str, list[str]]:
     lines = [
-        "# Runtime example FPS summary",
+        "# Runtime example FPS summary (TeaVM C)",
         "",
-        "Collected from libGDX `FPSLogger` output during the GitHub Actions runtime proofs.",
+        "FPS comes from each backend's frame counter after capture. Open `index.html` in the proof artifact for the JVM reference, screenshots, videos and comparison details.",
         "",
-        "| Platform | Example | Samples | Average FPS | Min FPS | Max FPS | Latest FPS |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| TeaVM C platform | Example | Runtime | Frames vs JVM | Samples | Average FPS | Min FPS | Max FPS | Latest FPS |",
+        "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     missing: list[str] = []
 
-    for platform in PLATFORMS:
-        for example in EXAMPLES:
-            values = collect_fps(root / platform / example)
+    for platform in platforms:
+        platform_label = PLATFORMS[platform]
+        for example in case_ids(platform):
+            folder = root / platform / example
+            values = collect_fps(folder)
+            comparison = folder / "comparison.json"
+            report = json.loads(comparison.read_text(encoding="utf-8")) if comparison.is_file() else {}
+            runtime = report.get("runtime", "UNVERIFIED")
+            visual = report.get("visual", "UNVERIFIED")
+            row = f"| {platform_label} | {example} | {runtime} | {visual}"
             if not values:
                 missing.append(f"{platform}/{example}")
-                lines.append(f"| {platform} | {example} | 0 | — | — | — | — |")
+                lines.append(f"{row} | 0 | — | — | — | — |")
                 continue
 
             average = sum(values) / len(values)
             lines.append(
-                f"| {platform} | {example} | {len(values)} | {format_fps(average)} | "
+                f"{row} | {len(values)} | {format_fps(average)} | "
                 f"{format_fps(min(values))} | {format_fps(max(values))} | {format_fps(values[-1])} |"
             )
 
@@ -83,6 +75,7 @@ def build_summary(root: Path) -> tuple[str, list[str]]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path, help="runtime proof directory")
+    parser.add_argument("--platform", choices=PLATFORMS, action="append")
     parser.add_argument(
         "--require-complete",
         action="store_true",
@@ -91,7 +84,8 @@ def main() -> int:
     args = parser.parse_args()
 
     root = args.root
-    summary, missing = build_summary(root)
+    platforms = args.platform or list(PLATFORMS)
+    summary, missing = build_summary(root, platforms)
     output = root / "fps-summary.md"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(summary, encoding="utf-8")
@@ -99,7 +93,8 @@ def main() -> int:
     annotation = "error" if args.require_complete else "warning"
     for proof in missing:
         print(f"::{annotation} title=Missing FPS samples::{proof} did not contain FPSLogger output")
-    print(f"Wrote {output} with {len(PLATFORMS) * len(EXAMPLES) - len(missing)} FPS result(s).")
+    total = sum(len(case_ids(platform)) for platform in platforms)
+    print(f"Wrote {output} with {total - len(missing)} of {total} FPS results.")
     return 1 if args.require_complete and missing else 0
 
 

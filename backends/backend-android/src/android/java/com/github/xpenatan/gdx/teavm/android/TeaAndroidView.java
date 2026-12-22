@@ -1,5 +1,6 @@
 package com.github.xpenatan.gdx.teavm.android;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.hardware.input.InputManager;
 import android.opengl.GLSurfaceView;
@@ -45,7 +46,9 @@ public class TeaAndroidView extends GLSurfaceView implements GLSurfaceView.Rende
     }
 
     private void initialize() {
-        setEGLContextClientVersion(2);
+        ActivityManager manager = (ActivityManager)getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        boolean supportsES3 = manager != null && manager.getDeviceConfigurationInfo().reqGlEsVersion >= 0x30000;
+        setEGLContextClientVersion(supportsES3 ? 3 : 2);
         setRenderer(this);
         setFocusable(true);
         setFocusableInTouchMode(true);
@@ -102,7 +105,8 @@ public class TeaAndroidView extends GLSurfaceView implements GLSurfaceView.Rende
                                  javax.microedition.khronos.egl.EGLConfig config) {
         if(!started) {
             started = true;
-            nativeStart(prepareAssetRoot().getAbsolutePath());
+            File external = getContext().getExternalFilesDir(null);
+            nativeStart(prepareAssetRoot().getAbsolutePath(), external == null ? null : external.getAbsolutePath());
             syncConnectedControllers();
         }
         else if(!disposed) {
@@ -476,16 +480,17 @@ public class TeaAndroidView extends GLSurfaceView implements GLSurfaceView.Rende
         }
     }
 
-    private native void nativeStart(String workingDirectory);
-    private native void nativeResize(int width, int height);
-    private native void nativeRender();
-    private native void nativePause();
-    private native void nativeResume();
-    private native void nativeDispose();
-    private native void nativeTouch(int type, int pointer, int x, int y, float pressure);
-    private native void nativeKey(int type, int keycode);
-    private native void nativeControllerConnected(int deviceId);
-    private native void nativeControllerDisconnected(int deviceId);
-    private native void nativeControllerButton(int deviceId, int buttonCode, float value);
-    private native void nativeControllerAxis(int deviceId, int axisCode, float value);
+    // Lifecycle and rendering callbacks share the same TeaVM runtime state.
+    private synchronized native void nativeStart(String workingDirectory, String externalDirectory);
+    private synchronized native void nativeResize(int width, int height);
+    private synchronized native void nativeRender();
+    private synchronized native void nativePause();
+    private synchronized native void nativeResume();
+    private synchronized native void nativeDispose();
+    private synchronized native void nativeTouch(int type, int pointer, int x, int y, float pressure);
+    private synchronized native void nativeKey(int type, int keycode);
+    private synchronized native void nativeControllerConnected(int deviceId);
+    private synchronized native void nativeControllerDisconnected(int deviceId);
+    private synchronized native void nativeControllerButton(int deviceId, int buttonCode, float value);
+    private synchronized native void nativeControllerAxis(int deviceId, int axisCode, float value);
 }

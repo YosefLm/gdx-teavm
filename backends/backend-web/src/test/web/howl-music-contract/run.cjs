@@ -4,7 +4,7 @@ const path = require('node:path');
 
 const webappDir = path.resolve(process.env.HOWL_MUSIC_WEBAPP || path.join(
   process.cwd(),
-  'examples/basic/platforms/web/plugin/build/dist/js/music_contract/webapp'
+  'repro/web-window/build/dist/js/webapp'
 ));
 const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
 const { chromium } = require(playwrightModule);
