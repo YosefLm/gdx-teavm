@@ -46,3 +46,7 @@ Pagehide disposal is queued to the render executor so Java callbacks can suspend
 and remain serialized. Browsers do not wait for asynchronous work before leaving
 a page; this contract proves queued callback order in a live page, not guaranteed
 completion after an actual navigation away.
+
+The deferred Howler playback fixture lives here since the basic example was retired.
+Build it with the same command using `-PwebWindowEntry=HowlMusicContractTest`.
+Inspect `window.__howlMusicContract` in the generated page before and after audio unlock.
