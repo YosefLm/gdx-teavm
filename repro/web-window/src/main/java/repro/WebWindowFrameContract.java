@@ -57,10 +57,29 @@ public final class WebWindowFrameContract {
             require(!frameActive, "next RAF ran before the suspended frame completed");
             require(completedFrames == 1, "next RAF ran before frame completion was recorded");
             completedFrames++;
-            result("PASS");
+            window.requestAnimationFrame(() -> require(++completedFrames == 3, "frame order changed"));
+            window.requestAnimationFrame(WebWindowFrameContract::throwAfterEnqueue);
         } catch (Throwable e) {
             fail(e);
         }
+    }
+
+    private static boolean reported;
+
+    private static void throwAfterEnqueue() {
+        require(++completedFrames == 4, "first frame was overwritten");
+        RuntimeException expected = new RuntimeException("deliberate render failure");
+        Thread.currentThread().setUncaughtExceptionHandler((thread, failure) -> {
+            if (failure != expected) fail(failure);
+            reported = true;
+        });
+        window.executeOnRenderThread(() -> completedFrames++);
+        window.executeOnRenderThread(() -> {
+            require(reported, "failure was hidden or callback ran inline");
+            require(completedFrames == 5, "nested callbacks ran out of order");
+            result("PASS");
+        });
+        throw expected;
     }
 
     private static void require(boolean condition, String message) {
