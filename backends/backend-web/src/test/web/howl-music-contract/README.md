@@ -7,16 +7,16 @@ pause/stop/dispose before unlock, a malformed-file load error, recovery from
 Howler's recognized autoplay `playerror`, and a terminal `playerror` that must
 not resume after unlock.
 
-From the repository root, build the named fixture target:
+From the repository root, build the music fixture before running the test:
 
 ```powershell
-./gradlew :examples:basic:platforms:web:plugin:gdx_teavm_web_js_music_contract_build
+./gradlew -PwebWindowRepro=true -PwebWindowEntry=HowlMusicContractTest :repro:web-window:gdx_teavm_web_js_build
 ```
 
 The target output is:
 
 ```text
-examples/basic/platforms/web/plugin/build/dist/js/music_contract/webapp
+repro/web-window/build/dist/js/webapp
 ```
 
 Install Playwright in a local build directory or point `PLAYWRIGHT_MODULE` to
@@ -24,7 +24,7 @@ an existing Playwright package. Then run the browser contract:
 
 ```powershell
 $env:PLAYWRIGHT_MODULE = "playwright"
-$env:HOWL_MUSIC_WEBAPP = "examples/basic/platforms/web/plugin/build/dist/js/music_contract/webapp"
+$env:HOWL_MUSIC_WEBAPP = "repro/web-window/build/dist/js/webapp"
 node backends/backend-web/src/test/web/howl-music-contract/run.cjs
 ```
 

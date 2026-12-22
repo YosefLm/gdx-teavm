@@ -42,6 +42,6 @@ public final class GLFWFileHandle extends FileHandle {
     public File file() {
         if (type == FileType.External) return new File(GLFWFiles.externalPath, file.getPath());
         if (type == FileType.Local) return new File(GLFWFiles.localPath, file.getPath());
-        return file;
+        return super.file();
     }
 }
