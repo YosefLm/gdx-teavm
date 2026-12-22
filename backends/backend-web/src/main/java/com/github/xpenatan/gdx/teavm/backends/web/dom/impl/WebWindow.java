@@ -1,10 +1,7 @@
 package com.github.xpenatan.gdx.teavm.backends.web.dom.impl;
 
 import com.github.xpenatan.gdx.teavm.backends.web.dom.HTMLDocumentExt;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.ArrayDeque;
 import org.teavm.jso.browser.AnimationFrameCallback;
 import org.teavm.jso.browser.Location;
 import org.teavm.jso.browser.Window;
@@ -16,17 +13,9 @@ import org.teavm.jso.dom.events.EventListener;
  */
 public class WebWindow implements AnimationFrameCallback {
 
-    private static final WebWindow TEA_WINDOW = new WebWindow();;
-    // Keep callbacks on one TeaVM-managed Java thread so frames can suspend and resume serially.
-    private static final ThreadPoolExecutor FRAME_EXECUTOR = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
-        new LinkedBlockingQueue<>(), new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable runnable) {
-                Thread thread = new Thread(runnable, "gdx-web-render");
-                thread.setDaemon(true);
-                return thread;
-            }
-        });
+    private static final WebWindow TEA_WINDOW = new WebWindow();
+    private final ArrayDeque<Runnable> callbacks = new ArrayDeque<>();
+    private boolean draining;
 
     public static WebWindow get() {
         return TEA_WINDOW;
@@ -55,7 +44,20 @@ public class WebWindow implements AnimationFrameCallback {
     }
 
     public void executeOnRenderThread(Runnable runnable) {
-        FRAME_EXECUTOR.execute(runnable);
+        // Browser callbacks share the event loop. Defer reentrant callbacks until
+        // the current one returns so input and lifecycle work cannot interleave.
+        callbacks.addLast(runnable);
+        if (draining) {
+            return;
+        }
+        draining = true;
+        try {
+            while (!callbacks.isEmpty()) {
+                callbacks.removeFirst().run();
+            }
+        } finally {
+            draining = false;
+        }
     }
 
     public Location getLocation() {
